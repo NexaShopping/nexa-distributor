@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useInventory, type InventoryFilters } from "@/features/inventory/api";
 import { StockItemDetail } from "@/features/inventory/stock-item-detail";
 import { formatMoney } from "@/lib/money";
@@ -10,11 +10,11 @@ import type { StockItemView } from "@/lib/types";
 import { Button, EmptyState, ErrorState, Input, Select, Spinner } from "@/components/ui";
 
 function LegacyInventoryPage() {
-  const [filters, setFilters] = useState<InventoryFilters>({});
-  const [qInput, setQInput] = useState("");
+  const initialQuery = useSearchParams().get("q") ?? "";
+  const [filters, setFilters] = useState<InventoryFilters>({ q: initialQuery || undefined });
+  const [qInput, setQInput] = useState(initialQuery);
   const [cursors, setCursors] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const searchParams = useSearchParams();
   const cursor = cursors.at(-1);
   const { data, isLoading, isError, error, refetch, isFetching } = useInventory(filters, cursor);
   const items = data?.data.items ?? [];
@@ -23,12 +23,6 @@ function LegacyInventoryPage() {
   const inStock = items.filter((item) => item.available > 0).length;
   const lowStock = items.filter((item) => item.lowStockAt !== null && item.available <= item.lowStockAt).length;
   const outOfStock = items.filter((item) => item.available <= 0).length;
-
-  useEffect(() => {
-    const query = searchParams.get("q");
-    if (query) setQInput(query);
-    if (query) setFilters((current) => ({ ...current, q: query }));
-  }, [searchParams]);
 
   function updateFilters(next: Partial<InventoryFilters>) { setCursors([]); setFilters((value) => ({ ...value, ...next })); }
   function search(event: React.FormEvent) { event.preventDefault(); updateFilters({ q: qInput.trim() || undefined }); }

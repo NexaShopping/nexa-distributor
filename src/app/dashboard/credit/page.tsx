@@ -166,7 +166,7 @@ export default function CreditPage() {
 // currently loaded" (matches the same pattern as the orders sales-register export).
 function LedgerExport({ accountId }: { accountId: string }) {
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [from, setFrom] = useState(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
+  const [from, setFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [to, setTo] = useState(todayIso);
   const [format, setFormat] = useState<"csv" | "pdf">("csv");
   const [exporting, setExporting] = useState(false);

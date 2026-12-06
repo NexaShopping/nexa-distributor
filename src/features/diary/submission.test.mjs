@@ -18,16 +18,16 @@ test("one cash handover produces one dated entry payload with the retry key", ()
 });
 
 test("rejects zero, negative, and overprecise amounts", () => {
-  for (const amount of ["0", "-10", "12.345", "abc"]) {
+  for (const amount of ["0", "-10", "12.345", "abc", "999.99", "5000.01"]) {
     assert.throws(() => prepareCashEntry({ customerAccountId: "customer-1", amount, cashReceivedAt: "2026-10-17T14:30" }, "retry-1"));
   }
 });
 
 test("rejects a missing customer or invalid cash date", () => {
-  assert.throws(() => prepareCashEntry({ customerAccountId: "", amount: "10", cashReceivedAt: "2026-10-17T14:30" }, "retry-1"));
-  assert.throws(() => prepareCashEntry({ customerAccountId: "customer-1", amount: "10", cashReceivedAt: "not a date" }, "retry-1"));
+  assert.throws(() => prepareCashEntry({ customerAccountId: "", amount: "1000", cashReceivedAt: "2026-10-17T14:30" }, "retry-1"));
+  assert.throws(() => prepareCashEntry({ customerAccountId: "customer-1", amount: "1000", cashReceivedAt: "not a date" }, "retry-1"));
 });
 
 test("interprets the collection form's local time as IST", () => {
-  assert.equal(prepareCashEntry({ customerAccountId: "customer-1", amount: "10", cashReceivedAt: "2026-10-17T14:30" }, "retry-1").cashReceivedAt, "2026-10-17T09:00:00.000Z");
+  assert.equal(prepareCashEntry({ customerAccountId: "customer-1", amount: "1000", cashReceivedAt: "2026-10-17T14:30" }, "retry-1").cashReceivedAt, "2026-10-17T09:00:00.000Z");
 });

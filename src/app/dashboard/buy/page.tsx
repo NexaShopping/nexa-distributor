@@ -16,12 +16,16 @@ import "./product-carousel-auto.css";
 import "./buy-breadcrumb.css";
 
 export default function BuyPage() {
+  const initialQuery = useSearchParams().get("q") ?? "";
+  return <BuyPageContent key={initialQuery} initialQuery={initialQuery} />;
+}
+
+function BuyPageContent({ initialQuery }: { initialQuery: string }) {
   const admin = usePrimaryAdmin();
   const categoriesQuery = useCatalogCategories();
-  const searchParams = useSearchParams();
   const sellerAccountId = admin.data?.account.id ?? "";
-  const [searchInput, setSearchInput] = useState("");
-  const [queryText, setQueryText] = useState<string | undefined>();
+  const [searchInput, setSearchInput] = useState(initialQuery);
+  const [queryText, setQueryText] = useState<string | undefined>(initialQuery.trim() || undefined);
   const [category, setCategory] = useState("");
   const [availability, setAvailability] = useState<"" | "in_stock" | "low_stock" | "out_of_stock">("");
   const [priceRange, setPriceRange] = useState("");
@@ -30,11 +34,6 @@ export default function BuyPage() {
   const [cartCount, setCartCount] = useState(0);
   const cursor = cursors.at(-1);
 
-  useEffect(() => {
-    const query = searchParams.get("q") ?? "";
-    setSearchInput(query);
-    setQueryText(query.trim() || undefined);
-  }, [searchParams]);
   useEffect(() => {
     const timer = window.setTimeout(() => { setCursors([]); setQueryText(searchInput.trim() || undefined); }, 300);
     return () => window.clearTimeout(timer);

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { usePlaceAssistedOrder } from "@/features/orders/api";
 import { useCart } from "@/features/cart/api";
 import { ApiError } from "@/lib/api";
+import { indianMobileE164, indianMobileInput } from "@/lib/indian-mobile";
 import { Button, Card, Input, Label } from "@/components/ui";
 import type { CustomerRelationship, OrderAddress } from "@/lib/types";
 
@@ -22,7 +23,7 @@ export function AssistedCheckout({
   const cartQuery = useCart(sellerAccountId, relationship.customer.id);
   const [address, setAddress] = useState<OrderAddress>({
     contactName: relationship.displayName || relationship.customer.name || "",
-    contactPhone: relationship.customer.phone || "",
+    contactPhone: indianMobileInput(relationship.customer.phone || ""),
     line1: "",
     line2: "",
     city: "",
@@ -43,12 +44,14 @@ export function AssistedCheckout({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    const normalizedPhone = indianMobileE164(address.contactPhone);
+    if (!normalizedPhone) { setError("Enter a valid 10-digit contact mobile number."); return; }
     try {
       const result = await place.mutateAsync({
         sellerAccountId,
         buyerAccountId: relationship.customer.id,
         channel: "DISTRIBUTOR_ASSISTED",
-        shippingAddress: address,
+        shippingAddress: { ...address, contactPhone: normalizedPhone },
       });
       router.push(`/dashboard/sales/${result.order.id}`);
     } catch (caught) {
@@ -56,7 +59,7 @@ export function AssistedCheckout({
     }
   }
 
-  const canSubmit = address.contactName && address.contactPhone && address.line1 && address.city && address.state && address.pincode;
+  const canSubmit = address.contactName && indianMobileE164(address.contactPhone) && address.line1 && address.city && address.state && address.pincode;
 
   return (
     <Card className="mt-5 p-5">
@@ -70,8 +73,8 @@ export function AssistedCheckout({
           <Input {...field("contactName")} required />
         </div>
         <div>
-          <Label>Contact phone</Label>
-          <Input {...field("contactPhone")} pattern="\+\d{8,15}" title="Use E.164 format, for example +919999999999" required />
+          <Label>Contact mobile number</Label>
+          <Input type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" value={address.contactPhone} onChange={(event) => setAddress((current) => ({ ...current, contactPhone: indianMobileInput(event.target.value) }))} placeholder="9876543210" required />
         </div>
         <div className="sm:col-span-2">
           <Label>Address line 1</Label>

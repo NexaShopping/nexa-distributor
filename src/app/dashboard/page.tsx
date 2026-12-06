@@ -27,9 +27,7 @@ const ACTIVITY_STATUS_TONE: Record<OrderStatus, "warning" | "brand" | "success" 
 
 const FALLBACK_SALES = [42, 58, 51, 74, 68, 92, 86, 108];
 
-interface DashboardPageProps {}
-
-export default function DashboardPage(_props: Readonly<DashboardPageProps>) {
+export default function DashboardPage() {
   const { account } = useAuth();
   const admin = usePrimaryAdmin();
   const cart = useCart(admin.data?.account.id ?? "");

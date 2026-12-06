@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCreateCustomer } from "@/features/customers/api";
 import { ApiError } from "@/lib/api";
+import { indianMobileE164, indianMobileInput } from "@/lib/indian-mobile";
 import { Button, Card, Input, Label } from "@/components/ui";
 
 export function CustomerForm({ onCancel }: { onCancel: () => void }) {
@@ -18,9 +19,11 @@ export function CustomerForm({ onCancel }: { onCancel: () => void }) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    const normalizedPhone = indianMobileE164(phone);
+    if (!normalizedPhone) { setError("Enter a valid 10-digit mobile number."); return; }
     try {
       const result = await create.mutateAsync({
-        phone,
+        phone: normalizedPhone,
         name,
         displayName: displayName || undefined,
         notes: notes || undefined,
@@ -42,8 +45,8 @@ export function CustomerForm({ onCancel }: { onCancel: () => void }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label>Phone in E.164 format</Label>
-            <Input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+919999999999" required />
+            <Label>Mobile number</Label>
+            <Input type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number" value={phone} onChange={(event) => setPhone(indianMobileInput(event.target.value))} placeholder="9876543210" required />
           </div>
           <div>
             <Label>Customer name</Label>

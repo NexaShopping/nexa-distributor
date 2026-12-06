@@ -47,6 +47,7 @@ function paymentLabel(status: Order["paymentStatus"]) {
 }
 
 export default function OrdersHistory() {
+  const [now] = useState(() => Date.now());
   const [filters, setFilters] = useState<OrderFilters>({});
   const [cursors, setCursors] = useState<string[]>([]);
   const [searchInput, setSearchInput] = useState("");
@@ -64,14 +65,13 @@ export default function OrdersHistory() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
   const visibleOrders = useMemo(() => {
-    const now = Date.now();
     const age = dateRange === "all" ? Number.POSITIVE_INFINITY : Number(dateRange) * 24 * 60 * 60 * 1000;
     return orders.filter((order) => {
       const matchesSearch = !search || order.orderNo.toLowerCase().includes(search) || order.items.some((item) => item.productName.toLowerCase().includes(search));
       const matchesPayment = !payment || order.paymentStatus === payment;
       return matchesSearch && matchesPayment && now - new Date(order.placedAt).getTime() <= age;
     });
-  }, [dateRange, orders, payment, search]);
+  }, [dateRange, orders, payment, search, now]);
   const metrics = useMemo(() => ({
     total: orders.length,
     awaiting: orders.filter((order) => order.status === "AWAITING_PAYMENT").length,

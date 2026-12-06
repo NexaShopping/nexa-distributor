@@ -14,8 +14,9 @@ const label = (value: string) => value.replaceAll("_", " ").toLowerCase();
 
 export function SalesAnalytics() {
   const [status, setStatus] = useState<OrderStatus | "">(""); const [range, setRange] = useState("90"); const [query, setQuery] = useState(""); const [exporting, setExporting] = useState(false);
+  const [now] = useState(() => Date.now());
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [exportFrom, setExportFrom] = useState(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
+  const [exportFrom, setExportFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [exportTo, setExportTo] = useState(todayIso);
   const [exportFormat, setExportFormat] = useState<"csv" | "pdf">("csv");
   // limit: 100 (the server max) — this page reads as analytics over the selected range, so it
@@ -24,14 +25,13 @@ export function SalesAnalytics() {
   // range, the trend below reflects only the most recent 100, same caveat the metrics above
   // already had.
   const sales = useSales(status ? { status, limit: 100 } : { limit: 100 }, undefined); const orders = sales.data?.data.orders ?? [];
-  const filtered = useMemo(() => { const cutoff = Date.now() - Number(range) * 86400000; const needle = query.trim().toLowerCase(); return orders.filter((order) => new Date(order.placedAt).getTime() >= cutoff && (!needle || order.orderNo.toLowerCase().includes(needle) || order.items.some((item) => item.productName.toLowerCase().includes(needle)))); }, [orders, query, range]);
+  const filtered = useMemo(() => { const cutoff = now - Number(range) * 86400000; const needle = query.trim().toLowerCase(); return orders.filter((order) => new Date(order.placedAt).getTime() >= cutoff && (!needle || order.orderNo.toLowerCase().includes(needle) || order.items.some((item) => item.productName.toLowerCase().includes(needle)))); }, [orders, query, range, now]);
   // Real revenue trend, bucketed over the selected range: daily for 30 days, weekly for 90,
   // monthly for a year — built from the same `filtered` orders the metrics above already use.
   const trend = useMemo(() => {
     const days = Number(range);
     const bucketCount = days <= 30 ? days : days <= 90 ? 13 : 12;
     const bucketMs = (days * 86400000) / bucketCount;
-    const now = Date.now();
     const buckets = Array.from({ length: bucketCount }, () => 0);
     for (const order of filtered) {
       const age = now - new Date(order.placedAt).getTime();
@@ -48,7 +48,7 @@ export function SalesAnalytics() {
       return new Date(now - (bucketCount - 1 - bucketIndex) * bucketMs).toLocaleDateString("en-IN", labelFormat);
     });
     return { line: points.join(" "), fill: `0,100 ${points.join(" ")} 100,100`, labels };
-  }, [filtered, range]);
+  }, [filtered, range, now]);
   const revenue = filtered.reduce((sum, order) => sum + Number(order.grandTotal), 0); const average = filtered.length ? revenue / filtered.length : 0; const pending = filtered.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status)).length;
   const statusCounts = statuses.map((value) => ({ value, count: filtered.filter((order) => order.status === value).length }));
   const products = useMemo(() => { const map = new Map<string, { units: number; revenue: number }>(); filtered.forEach((order) => order.items.forEach((item) => { const current = map.get(item.productName) ?? { units: 0, revenue: 0 }; current.units += item.quantity; current.revenue += Number(item.lineTotal); map.set(item.productName, current); })); return [...map.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 4); }, [filtered]);

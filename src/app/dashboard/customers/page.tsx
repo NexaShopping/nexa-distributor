@@ -9,21 +9,16 @@ import { Button, EmptyState, ErrorState, Input, Select, Spinner } from "@/compon
 import type { DistributorCustomerStatus } from "@/lib/types";
 
 function LegacyCustomersPage() {
-  const [filters, setFilters] = useState<CustomerFilters>({});
-  const [searchInput, setSearchInput] = useState("");
+  const initialQuery = useSearchParams().get("q") ?? "";
+  const [filters, setFilters] = useState<CustomerFilters>({ q: initialQuery || undefined });
+  const [searchInput, setSearchInput] = useState(initialQuery);
   const [cursors, setCursors] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const searchParams = useSearchParams();
   const cursor = cursors.at(-1);
   const { data, isLoading, isError, error, refetch, isFetching } = useCustomers(filters, cursor);
   const customers = data?.data.customers ?? [];
   const meta = data?.meta;
 
-  useEffect(() => {
-    const query = searchParams.get("q");
-    if (query) setSearchInput(query);
-    if (query) setFilters((current) => ({ ...current, q: query }));
-  }, [searchParams]);
 
   function updateFilters(next: Partial<CustomerFilters>) {
     setCursors([]);
@@ -166,11 +161,15 @@ function CustomerMetric({ label, value, detail, icon, tone }: { label: string; v
 }
 
 export default function CustomersModernPage() {
-  const [filters, setFilters] = useState<CustomerFilters>({});
-  const [searchInput, setSearchInput] = useState("");
+  const initialQuery = useSearchParams().get("q") ?? "";
+  return <CustomersModernContent key={initialQuery} initialQuery={initialQuery} />;
+}
+
+function CustomersModernContent({ initialQuery }: { initialQuery: string }) {
+  const [filters, setFilters] = useState<CustomerFilters>({ q: initialQuery || undefined });
+  const [searchInput, setSearchInput] = useState(initialQuery);
   const [cursors, setCursors] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const searchParams = useSearchParams();
   const cursor = cursors.at(-1);
   const { data, isLoading, isError, error, refetch, isFetching } = useCustomers(filters, cursor);
   const customers = data?.data.customers ?? [];
@@ -180,12 +179,6 @@ export default function CustomersModernPage() {
     active: customers.filter((relationship) => relationship.status === "ACTIVE").length,
     blocked: customers.filter((relationship) => relationship.status === "BLOCKED").length,
   }), [customers]);
-
-  useEffect(() => {
-    const query = searchParams.get("q") ?? "";
-    setSearchInput(query);
-    if (query) setFilters((current) => ({ ...current, q: query }));
-  }, [searchParams]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

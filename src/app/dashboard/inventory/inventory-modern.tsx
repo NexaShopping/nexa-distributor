@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useInventory, useRecentLedger, type InventoryFilters } from "@/features/inventory/api";
 import { StockItemDetail } from "@/features/inventory/stock-item-detail";
@@ -63,9 +63,13 @@ async function downloadCsv(path: string, filename: string) {
 }
 
 export default function InventoryModern() {
-  const searchParams = useSearchParams();
-  const [filters, setFilters] = useState<InventoryFilters>({});
-  const [query, setQuery] = useState("");
+  const initialQuery = useSearchParams().get("q") ?? "";
+  return <InventoryModernContent key={initialQuery} initialQuery={initialQuery} />;
+}
+
+function InventoryModernContent({ initialQuery }: { initialQuery: string }) {
+  const [filters, setFilters] = useState<InventoryFilters>({ q: initialQuery || undefined });
+  const [query, setQuery] = useState(initialQuery);
   const [listed, setListed] = useState<"all" | "listed" | "unlisted">("all");
   const [lowOnly, setLowOnly] = useState(false);
   const [sort, setSort] = useState("low");
@@ -74,7 +78,7 @@ export default function InventoryModern() {
   const [exportingStock, setExportingStock] = useState(false);
   const [exportingLedger, setExportingLedger] = useState(false);
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [ledgerFrom, setLedgerFrom] = useState(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
+  const [ledgerFrom, setLedgerFrom] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [ledgerTo, setLedgerTo] = useState(todayIso);
   const [stockFormat, setStockFormat] = useState<"csv" | "pdf">("csv");
   const [ledgerFormat, setLedgerFormat] = useState<"csv" | "pdf">("csv");
@@ -98,7 +102,6 @@ export default function InventoryModern() {
   const recentLedger = useRecentLedger(3);
   const nextCursor = data?.meta?.cursor;
   const hasMore = data?.meta?.hasMore ?? false;
-  useEffect(() => { const value = searchParams.get("q") ?? ""; setQuery(value); if (value) setFilters((current) => ({ ...current, q: value })); }, [searchParams]);
   const visible = useMemo(() => {
     const filtered = items.filter((item) => !lowOnly || stockState(item) === "low");
     return [...filtered].sort((a, b) => sort === "high" ? b.available - a.available : sort === "name" ? a.variant.product.name.localeCompare(b.variant.product.name) : a.available - b.available);
