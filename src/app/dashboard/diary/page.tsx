@@ -25,7 +25,7 @@ export default function DiaryPage() {
   const [entryPage, setEntryPage] = useState(1);
   const [entryStatus, setEntryStatus] = useState<DiaryEntryStatus | "">("");
   const [customer, setCustomer] = useState<DiaryCustomer | null>(null);
-  const [amount, setAmount] = useState("");
+  const amount = "1000.00";
   const [cashReceivedAt, setCashReceivedAt] = useState(initialCashTime);
   const [notes, setNotes] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -62,7 +62,6 @@ export default function DiaryPage() {
       const result = await submit.mutateAsync({ input: { customerAccountId: customer.id, amount, cashReceivedAt, notes }, idempotencyKey: retryKey.current });
       setConfirmOpen(false);
       setSuccessReference(result.entry.referenceCode);
-      setAmount("");
       setNotes("");
       setCashReceivedAt(initialCashTime());
       retryKey.current = null;
@@ -97,7 +96,7 @@ export default function DiaryPage() {
         <h2 className="font-semibold text-ink">New cash entry</h2><p className="mt-1 text-xs text-ink-soft">One handover, one amount, one collection date.</p>
         <form className="mt-5 grid gap-4" onSubmit={requestConfirmation}>
           <div><Label>Customer</Label><p className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink">{customer ? customer.name || customer.phone || "Customer" : "Select a customer from the list"}</p></div>
-          <div><Label htmlFor="diary-amount">Amount received (INR)</Label><Input id="diary-amount" inputMode="decimal" placeholder="2000.00" value={amount} onChange={(event) => { edit(); setAmount(event.target.value); }} aria-describedby="diary-amount-help" required /><p id="diary-amount-help" className="mt-1 text-xs text-ink-soft">Enter ₹1,000–₹5,000 for this cash receipt.</p></div>
+          <div><Label htmlFor="diary-amount">Monthly amount (INR)</Label><Input id="diary-amount" value={amount} readOnly aria-describedby="diary-amount-help" /><p id="diary-amount-help" className="mt-1 text-xs text-ink-soft">One ₹1,000 collection per entry.</p></div>
           <div><Label htmlFor="diary-date">Cash received at (IST)</Label><Input id="diary-date" type="datetime-local" value={cashReceivedAt} min={earliestCashTime()} max={initialCashTime()} onChange={(event) => { edit(); setCashReceivedAt(event.target.value); }} aria-describedby="diary-date-help" required /><p id="diary-date-help" className="mt-1 text-xs text-ink-soft">Use the actual receipt time, within the last 30 days.</p></div>
           <div><Label htmlFor="diary-notes">Note (optional)</Label><textarea id="diary-notes" rows={3} maxLength={500} value={notes} onChange={(event) => { edit(); setNotes(event.target.value); }} className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25" placeholder="Cash collection details" /></div>
           {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
